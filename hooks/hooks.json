@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "timeout": 600,
+            "command": "if python3 -c \"\" >/dev/null 2>&1; then python3 \"${CLAUDE_PLUGIN_ROOT}/skills/organizadamente/scripts/organizar.py\" hook-inicio; else python \"${CLAUDE_PLUGIN_ROOT}/skills/organizadamente/scripts/organizar.py\" hook-inicio; fi"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "timeout": 600,
+            "command": "if python3 -c \"\" >/dev/null 2>&1; then python3 \"${CLAUDE_PLUGIN_ROOT}/skills/organizadamente/scripts/organizar.py\" hook-fim; else python \"${CLAUDE_PLUGIN_ROOT}/skills/organizadamente/scripts/organizar.py\" hook-fim; fi"
+          }
+        ]
+      }
+    ]
+  }
+}

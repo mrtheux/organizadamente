@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapa do projeto</title>
+<style>
+:root{--primaria:#3b5bdb;--fundo:#f7f8fa;--superficie:#fff;--texto:#1c2430;--suave:#5b6675;--sucesso:#2b8a3e;--alerta:#b35c00;--linha:color-mix(in srgb,var(--texto) 16%,transparent)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font:16px/1.55 var(--fonte-corpo,system-ui,sans-serif)}
+main{max-width:1080px;margin:auto;padding:32px 20px 64px}
+h1,h2,h3{font-family:var(--fonte-titulo,inherit);line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:2rem}h2{font-size:1.25rem;margin:44px 0 14px}h3{font-size:1.05rem}
+p{margin:6px 0}.suave{color:var(--suave);font-size:.875rem}
+.agora{background:var(--superficie);border:1px solid var(--linha);border-radius:10px;padding:20px;margin-top:24px}
+.barra{display:flex;gap:4px;margin:20px 0 6px}.barra i{flex:1;height:12px;border-radius:3px;background:var(--linha)}
+.barra i.concluida{background:var(--sucesso)}.barra i.aberta{background:var(--primaria)}
+#fluxo{position:relative;display:flex;gap:56px;overflow-x:auto;padding:4px 4px 12px}
+#fluxo svg{position:absolute;left:0;top:0;pointer-events:none}
+.nivel{display:flex;flex-direction:column;gap:12px;flex:0 0 170px;justify-content:center;z-index:1}
+.no{display:block;background:var(--superficie);color:inherit;text-decoration:none;border:2px solid var(--linha);border-radius:8px;padding:8px 10px;font-size:.875rem}
+.no.concluida{border-color:var(--sucesso)}.no.aberta{border-color:var(--primaria)}
+.no:focus-visible,summary:focus-visible{outline:3px solid var(--primaria);outline-offset:2px}
+.etapa{border-top:1px solid var(--linha);padding:20px 0}
+.estado{font-size:.8125rem;font-weight:600;color:var(--suave)}.estado.concluida{color:var(--sucesso)}.estado.aberta{color:var(--primaria)}
+.funcao{background:var(--superficie);border:1px solid var(--linha);border-radius:8px;padding:12px 14px;margin-top:10px}
+summary{cursor:pointer;color:var(--primaria);font-size:.875rem;margin-top:6px}
+pre{overflow:auto;background:var(--fundo);border:1px solid var(--linha);border-radius:6px;padding:12px;font-size:.8125rem}
+.dia{display:grid;grid-template-columns:60px 1fr 64px;gap:10px;align-items:center;margin:6px 0;font-size:.875rem;font-variant-numeric:tabular-nums}
+.pilha{display:flex;gap:2px;height:16px}.ia{background:var(--primaria)}.voce{background:var(--alerta)}
+.chave{display:inline-block;width:11px;height:11px;border-radius:2px;margin:0 6px 0 0}
+.listas{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 32px}
+ul{margin:0;padding-left:20px}li{margin:4px 0}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const D = /*DADOS*/null;
+const el = (tag, cls, ...filhos) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...filhos.filter(f => f != null)); return n; };
+const raiz = document.documentElement.style;
+for (const [k, v] of Object.entries(D.tokens.cores || {})) raiz.setProperty("--" + k, v);
+for (const [k, v] of Object.entries(D.tokens.fontes || {})) raiz.setProperty("--fonte-" + k, v);
+const ROTULO = {pendente: "Pendente", em_andamento: "Em andamento", em_teste: "Em teste", aguardando_validacao: "Aguardando seu ok", concluida: "Pronta"};
+const tipo = e => e.status === "concluida" ? "concluida" : e.status === "pendente" ? "" : "aberta";
+const E = D.etapas, app = document.getElementById("app");
+const feitas = E.filter(e => e.status === "concluida").length;
+const hm = h => { const m = Math.round(h * 60); return Math.floor(m / 60) + "h" + String(m % 60).padStart(2, "0"); };
+document.title = "Mapa: " + D.projeto;
+
+app.append(el("h1", "", D.projeto));
+if (D.objetivo) app.append(el("p", "", D.objetivo));
+const barra = el("div", "barra", ...E.map(e => el("i", tipo(e))));
+barra.setAttribute("aria-hidden", "true");
+app.append(barra, el("p", "suave", `${feitas} de ${E.length} etapas prontas (${E.length ? Math.round(feitas / E.length * 100) : 0}%). Atualizado em ${D.gerado_em}.`));
+
+const ok = new Set(E.filter(e => e.status === "concluida").map(e => e.id));
+const foco = E.find(e => tipo(e) === "aberta") || E.find(e => e.status === "pendente" && (e.depende_de || []).every(x => ok.has(x)));
+if (foco) app.append(el("section", "agora", el("p", "suave", tipo(foco) ? "Agora" : "A seguir"), el("h3", "", `${foco.id} · ${foco.nome}`), el("p", "", "Pronta quando: " + (foco.criterio || "critério não definido"))));
+
+if (E.length) {
+  app.append(el("h2", "", "Como as partes se conectam"));
+  const nivel = {}, calc = (id, visto = []) => {
+    if (id in nivel) return nivel[id];
+    const e = E.find(x => x.id === id);
+    if (!e || visto.includes(id)) return 0;
+    return nivel[id] = Math.max(-1, ...(e.depende_de || []).map(x => calc(x, [...visto, id]))) + 1;
+  };
+  E.forEach(e => calc(e.id));
+  const fluxo = el("div"), nos = {}; fluxo.id = "fluxo";
+  for (let n = 0; n <= Math.max(...Object.values(nivel)); n++)
+    fluxo.append(el("div", "nivel", ...E.filter(e => nivel[e.id] === n).map(e => { const a = el("a", "no " + tipo(e), el("strong", "", e.id), " " + e.nome); a.href = "#" + e.id; return nos[e.id] = a; })));
+  app.append(fluxo);
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+  fluxo.prepend(svg);
+  const ligar = () => {
+    svg.replaceChildren(); svg.setAttribute("width", 0);
+    svg.setAttribute("width", fluxo.scrollWidth); svg.setAttribute("height", fluxo.clientHeight);
+    const b = fluxo.getBoundingClientRect();
+    for (const e of E) for (const dep of e.depende_de || []) {
+      if (!nos[dep]) continue;
+      const p = nos[dep].getBoundingClientRect(), q = nos[e.id].getBoundingClientRect();
+      const x1 = p.right - b.left + fluxo.scrollLeft, y1 = p.top + p.height / 2 - b.top, x2 = q.left - b.left + fluxo.scrollLeft, y2 = q.top + q.height / 2 - b.top;
+      const l = document.createElementNS(NS, "path");
+      l.setAttribute("d", `M${x1} ${y1}C${x1 + 28} ${y1} ${x2 - 28} ${y2} ${x2 - 1} ${y2}m-6-4l6 4l-6 4`);
+      l.setAttribute("fill", "none"); l.style.stroke = "var(--suave)"; l.setAttribute("stroke-width", 1.5); svg.append(l);
+    }
+  };
+  ligar(); addEventListener("resize", ligar);
+
+  app.append(el("h2", "", "Partes e funções"));
+  for (const e of E) {
+    const s = el("section", "etapa", el("span", "estado " + tipo(e), ROTULO[e.status] || e.status), el("h3", "", `${e.id} · ${e.nome}`), el("p", "", e.criterio || ""));
+    s.id = e.id;
+    if ((e.depende_de || []).length) s.append(el("p", "suave", "Depende de " + e.depende_de.join(", ")));
+    for (const f of e.funcoes || []) {
+      const c = el("div", "funcao", el("strong", "", f.nome), el("p", "", f.o_que_faz || ""), f.como_funciona ? el("p", "suave", f.como_funciona) : null);
+      if (f.trecho || f.tecnica) c.append(el("details", "", el("summary", "", "Código e técnica"), f.tecnica ? el("p", "", f.tecnica) : null, f.trecho ? el("pre", "", el("code", "", f.trecho)) : null));
+      s.append(c);
+    }
+    app.append(s);
+  }
+}
+
+app.append(el("h2", "", "Tempo investido"));
+const dias = Object.entries(D.horas.dias).sort().slice(-14), T = D.horas.total;
+if (dias.length) {
+  app.append(el("p", "", el("i", "chave ia"), `IA ${hm(T.ia)}   `, el("i", "chave voce"), `Você ${hm(T.usuario)}   `, `Total ${hm(T.ia + T.usuario)}`));
+  const maior = Math.max(...dias.map(([, v]) => v.ia + v.usuario)) || 1;
+  for (const [d, v] of dias) {
+    const a = el("span", "ia"), b = el("span", "voce");
+    a.style.width = v.ia / maior * 100 + "%"; b.style.width = v.usuario / maior * 100 + "%";
+    app.append(el("div", "dia", d.slice(8) + "/" + d.slice(5, 7), el("div", "pilha", a, b), hm(v.ia + v.usuario)));
+  }
+  app.append(el("p", "suave", "Estimativa pelos horários das conversas. Pausas de 1 hora ou mais não contam. Mostra até 14 dias."));
+} else app.append(el("p", "suave", "Ainda não há conversas registradas para este projeto."));
+
+const lista = (t, xs, vazio) => el("section", "", el("h2", "", t), xs.length ? el("ul", "", ...xs.map(x => el("li", "", typeof x === "string" ? x : x.texto || x.nome || ""))) : el("p", "suave", vazio));
+app.append(el("div", "listas", lista("Ideias guardadas", D.ideias || [], "Nenhuma ideia guardada."), lista("Pendências", D.pendencias || [], "Nenhuma pendência.")));
+</script>
+</body>
+</html>

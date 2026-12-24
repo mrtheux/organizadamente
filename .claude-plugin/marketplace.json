@@ -1,0 +1,16 @@
+{
+  "name": "organizadamente",
+  "owner": {
+    "name": "mrtheux · Instituto Cogita"
+  },
+  "metadata": {
+    "description": "Te permite transformar os seus picos de produtividade em fluxos de produção que mantenham a constância e gerem entregas efetivas."
+  },
+  "plugins": [
+    {
+      "name": "organizadamente",
+      "source": "./",
+      "description": "Te permite transformar os seus picos de produtividade em fluxos de produção que mantenham a constância e gerem entregas efetivas."
+    }
+  ]
+}

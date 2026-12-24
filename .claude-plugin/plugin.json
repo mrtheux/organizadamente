@@ -1,0 +1,23 @@
+{
+  "name": "organizadamente",
+  "displayName": "OrganizadaMente",
+  "version": "1.0.0",
+  "description": "Te permite transformar os seus picos de produtividade em fluxos de produção que mantenham a constância e gerem entregas efetivas.",
+  "author": {
+    "name": "mrtheux · Instituto Cogita",
+    "url": "https://github.com/mrtheux"
+  },
+  "homepage": "https://www.institutocogita.com.br",
+  "repository": "https://github.com/mrtheux/organizadamente",
+  "license": "MIT",
+  "keywords": [
+    "foco",
+    "produtividade",
+    "etapas",
+    "adhd",
+    "audhd",
+    "tdah",
+    "handoff",
+    "project-map"
+  ]
+}
